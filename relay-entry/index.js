@@ -331,7 +331,7 @@ function warmRefill(line) {
   while (pool.length < WARM_POOL_SIZE) {
     const entry = { sock: null, bornAt: Date.now() };
     pool.push(entry); // reserve the slot before connecting
-    const sock = tls.connect({ host: line.ur_host, port: line.ur_port, servername: line.ur_host, autoSelectFamily: true }, () => {
+    const sock = tls.connect({ host: line.ur_host, port: line.ur_port, servername: line.ur_host, autoSelectFamily: true, ALPNProtocols: ['http/1.1'] }, () => {
       entry.sock = sock;
       entry.bornAt = Date.now();
     });
@@ -403,13 +403,13 @@ function dialAttempt(line, host, port, cb) {
   const fail = (kind, msg) => { const e = new Error(msg); e.kind = kind; finish(e); };
   const sendConnect = () => {
     if (!cancelled && !done) {
-      sock.write(`CONNECT ${host}:${port} HTTP/1.1\r\nHost: ${host}:${port}\r\nProxy-Connection: keep-alive\r\n\r\n`);
+      sock.write(`CONNECT ${host}:${port} HTTP/1.1\r\nHost: ${host}:${port}\r\nUser-Agent: Mozilla/5.0\r\nProxy-Connection: keep-alive\r\n\r\n`);
     }
   };
   if (sock) {
     sendConnect();
   } else {
-    sock = tls.connect({ host: line.ur_host, port: line.ur_port, servername: line.ur_host, autoSelectFamily: true }, sendConnect);
+    sock = tls.connect({ host: line.ur_host, port: line.ur_port, servername: line.ur_host, autoSelectFamily: true, ALPNProtocols: ['http/1.1'] }, sendConnect);
   }
   let resp = Buffer.alloc(0);
   sock.on('data', (d) => {
