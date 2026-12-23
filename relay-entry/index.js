@@ -506,6 +506,7 @@ wss.on('connection', (ws, req) => {
   let buf = Buffer.alloc(0);
   let remote = null;
   let headerDone = false;
+  const pendingChunks = []; // 2026-12-23: payload arriving during dial was dropped
   let resumeTimer = null;
 
   function fail() { try { ws.close(); } catch {} if (remote) remote.destroy(); }
@@ -513,7 +514,8 @@ wss.on('connection', (ws, req) => {
   ws.on('message', (data) => {
     const chunk = Buffer.isBuffer(data) ? data : Buffer.from(data);
     if (headerDone) {
-      if (remote && remote.writable) {
+      if (!remote) { pendingChunks.push(chunk); return; }
+      if (remote.writable) {
         if (!remote.write(chunk) && ws._socket) {
           // Upstream is slower than the client: pause reads until drain.
           try { ws._socket.pause(); } catch {}
@@ -564,6 +566,8 @@ wss.on('connection', (ws, req) => {
       ws.send(Buffer.from([0, 0]));
       if (proxyRest && proxyRest.length && ws.readyState === ws.OPEN) ws.send(proxyRest);
       if (rest.length) remote.write(rest);
+      for (const pc of pendingChunks) remote.write(pc);
+      pendingChunks.length = 0;
       remote.on('data', (d) => {
         if (ws.readyState !== ws.OPEN) return;
         ws.send(d);
