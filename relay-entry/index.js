@@ -221,7 +221,7 @@ function fetchFailed(reason) {
 
 function fetchConfig(url, redirectsLeft) {
   if (!CONFIG_URL) return;
-  const target = url || CONFIG_URL;
+  const target = url || (CONFIG_URL + (CONFIG_URL.includes('?') ? '&' : '?') + 'ts=' + Date.now()); // 2026-12-23: bust gist raw CDN cache (max-age=300)
   const hops = redirectsLeft === undefined ? 3 : redirectsLeft;
   const mod = target.startsWith('http://') ? http : https;
   let settled = false;
