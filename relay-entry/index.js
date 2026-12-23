@@ -270,7 +270,7 @@ function fetchConfig(url, redirectsLeft) {
           fetchFailures = 0;
           console.log('config loaded:', Object.keys(next).join(','));
           warmSyncPools();
-          scheduleFetch(5 * 60 * 1000);
+          scheduleFetch(30 * 1000); // 2026-12-23: faster config rotation for screening
         } else {
           fail(`status ${status} but no usable lines, body: ${body.slice(0, 80)}`);
         }
