@@ -58,6 +58,7 @@
 const http = require('http');
 const https = require('https');
 const tls = require('tls');
+const net = require('net');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
@@ -260,7 +261,22 @@ function fetchConfig(url, redirectsLeft) {
         const next = {};
         for (const [id, l] of Object.entries(cfg.lines || {})) {
           const ub = uuidBytes(l.uuid);
-          if (ub && l.path && l.ur_host && l.ur_port) {
+          if (!ub || !l.path) continue;
+          // Direct mode (2026-12-25, user-approved): line pins a fixed
+          // target_host/target_port (a public free-node server). The
+          // relay TCP-connects only to that configured target and
+          // ignores the client-requested address, so it is not an
+          // open proxy; uuid auth is unchanged. Direct lines skip
+          // the warm pool and self-probe, and their dial outcomes
+          // never feed the self-heal watchdog (free nodes die often;
+          // they must not restart the home lines).
+          const tPort = Number(l.target_port);
+          if (l.mode === 'direct' && typeof l.target_host === 'string' &&
+              l.target_host.length > 0 && l.target_host.length <= 255 &&
+              Number.isInteger(tPort) && tPort >= 1 && tPort <= 65535) {
+            next[l.path] = { uuidBuf: ub, id, mode: 'direct',
+                             target_host: l.target_host, target_port: tPort };
+          } else if (l.ur_host && l.ur_port) {
             next[l.path] = { uuidBuf: ub, ur_host: l.ur_host, ur_port: l.ur_port, id };
           }
         }
@@ -324,6 +340,7 @@ function warmEvict(key, entry) {
 }
 
 function warmRefill(line) {
+  if (line.mode === 'direct') return;
   if (!WARM_POOL || WARM_POOL_SIZE === 0) return;
   const key = warmKey(line);
   let pool = warmPools.get(key);
@@ -372,7 +389,8 @@ function warmAcquire(line) {
 // Drop pools whose line vanished or rotated, refill the rest.
 function warmSyncPools() {
   if (!WARM_POOL) return;
-  const live = new Set(Object.values(LINES).map(warmKey));
+  const live = new Set(Object.values(LINES)
+    .filter((l) => l.mode !== 'direct').map(warmKey));
   for (const [key, pool] of warmPools) {
     if (!live.has(key)) {
       for (const e of pool) if (e.sock) e.sock.destroy();
@@ -499,6 +517,25 @@ function dialViaProxy(line, host, port, cb, isProbe) {
   launch();
 }
 
+// Direct dial: plain TCP to the line's configured target only.
+// No self-heal accounting, no warm pool, no hedging: a dead free
+// node fails its own connection and nothing else.
+function dialDirect(line, cb) {
+  const sock = net.connect({ host: line.target_host, port: line.target_port,
+                             autoSelectFamily: true });
+  let done = false;
+  const finish = (err) => {
+    if (done) return;
+    done = true;
+    sock.setTimeout(0);
+    if (err) { sock.destroy(); cb(err); return; }
+    cb(null, sock, null);
+  };
+  sock.setTimeout(15000, () => finish(new Error('direct dial timeout')));
+  sock.once('connect', () => finish(null));
+  sock.once('error', (e) => finish(e));
+}
+
 wss.on('connection', (ws, req) => {
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
@@ -557,8 +594,12 @@ wss.on('connection', (ws, req) => {
 
     headerDone = true;
     const rest = buf.subarray(headerEnd);
-    console.log('vless conn', line.id, '->', host + ':' + port);
-    dialViaProxy(line, host, port, (err, sock, proxyRest) => {
+    console.log('vless conn', line.id, '->',
+      line.mode === 'direct' ? line.target_host + ':' + line.target_port + ' (direct)' : host + ':' + port);
+    const dial = line.mode === 'direct'
+      ? (cb) => dialDirect(line, cb)
+      : (cb) => dialViaProxy(line, host, port, cb);
+    dial((err, sock, proxyRest) => {
       if (err) return fail();
       console.log('dial ok', line.id);
       remote = sock;
@@ -612,6 +653,7 @@ function selfProbeOnce() {
   const host = SELFPROBE_TARGET.slice(0, sep);
   const port = Number(SELFPROBE_TARGET.slice(sep + 1)) || 443;
   for (const line of lines) {
+    if (line.mode === 'direct') continue;
     if (probeInFlight.has(line.id)) continue;
     // Idle gate: real traffic already feeds the watchdog; probes only
     // fill sample gaps on lines with no recent real dial.
