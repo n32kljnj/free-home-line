@@ -1,0 +1,966 @@
+# Free nodes collection - Clash / Mihomo proxy-providers
+# Generated 2026-12-29 from 80 public sources; 72 providers, each health-checked by client
+# Import this file as a profile in Clash Verge Rev / Mihomo. Providers auto-update hourly.
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: true
+proxy-providers:
+  free-nodes-clashfree-01:
+    type: http
+    url: "https://raw.githubusercontent.com/free-nodes/clashfree/HEAD/clash20261225.yml"
+    path: ./providers/free-nodes-clashfree-01.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[free-nodes-clashfree-01] "
+  free-nodes-clashfree-02:
+    type: http
+    url: "https://raw.githubusercontent.com/free-nodes/clashfree/HEAD/clash20261226.yml"
+    path: ./providers/free-nodes-clashfree-02.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[free-nodes-clashfree-02] "
+  free-nodes-clashfree-03:
+    type: http
+    url: "https://raw.githubusercontent.com/free-nodes/clashfree/HEAD/clash20261227.yml"
+    path: ./providers/free-nodes-clashfree-03.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[free-nodes-clashfree-03] "
+  Au1rxx-free-vpn-subscriptions-04:
+    type: http
+    url: "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/HEAD/output/all-verified/clash-0014.yaml"
+    path: ./providers/Au1rxx-free-vpn-subscriptions-04.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Au1rxx-free-vpn-subscriptions-04] "
+  Au1rxx-free-vpn-subscriptions-05:
+    type: http
+    url: "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/HEAD/output/all-verified/clash-0022.yaml"
+    path: ./providers/Au1rxx-free-vpn-subscriptions-05.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Au1rxx-free-vpn-subscriptions-05] "
+  ermaozi-get_subscribe-06:
+    type: http
+    url: "https://raw.githubusercontent.com/ermaozi/get_subscribe/HEAD/subscribe/reachable/clash.yml"
+    path: ./providers/ermaozi-get_subscribe-06.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[ermaozi-get_subscribe-06] "
+  igareck-vpn-configs-for-russia-07:
+    type: http
+    url: "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/HEAD/Export/Clash/GLOBAL/WHITE-CIDR-RU-checked-clash-global.yaml"
+    path: ./providers/igareck-vpn-configs-for-russia-07.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[igareck-vpn-configs-for-russia-07] "
+  free.datiya.com-08:
+    type: http
+    url: "https://free.datiya.com/uploads/20261215-clash.yaml"
+    path: ./providers/free.datiya.com-08.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[free.datiya.com-08] "
+  free.datiya.com-09:
+    type: http
+    url: "https://free.datiya.com/uploads/20261216-clash.yaml"
+    path: ./providers/free.datiya.com-09.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[free.datiya.com-09] "
+  free.datiya.com-10:
+    type: http
+    url: "https://free.datiya.com/uploads/20261217-clash.yaml"
+    path: ./providers/free.datiya.com-10.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[free.datiya.com-10] "
+  node.clashnode.cc-11:
+    type: http
+    url: "https://node.clashnode.cc/uploads/2026/12/0-20261215.yaml"
+    path: ./providers/node.clashnode.cc-11.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[node.clashnode.cc-11] "
+  node.clashnode.cc-12:
+    type: http
+    url: "https://node.clashnode.cc/uploads/2026/12/1-20261215.yaml"
+    path: ./providers/node.clashnode.cc-12.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[node.clashnode.cc-12] "
+  sfdr.zaixianyouxi.dpdns.org-13:
+    type: http
+    url: "https://sfdr.zaixianyouxi.dpdns.org/uploads/2026/12/20261229.yaml"
+    path: ./providers/sfdr.zaixianyouxi.dpdns.org-13.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[sfdr.zaixianyouxi.dpdns.org-13] "
+  blog.ermao.net-14:
+    type: http
+    url: "https://blog.ermao.net/sub/reachable/clash/ermao.net"
+    path: ./providers/blog.ermao.net-14.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[blog.ermao.net-14] "
+  translate.yandex.ru-15:
+    type: http
+    url: "https://translate.yandex.ru/translate?url=https://bitbucket.org/igareck/vpn-configs-for-russia/raw/main/Export/Clash/GLOBAL/WHITE-CIDR-RU-checked-clash-global.yaml&lang=de-de"
+    path: ./providers/translate.yandex.ru-15.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[translate.yandex.ru-15] "
+  Au1rxx-free-vpn-subscriptions-16:
+    type: http
+    url: "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/HEAD/output/country/TW/clash-0001.yaml"
+    path: ./providers/Au1rxx-free-vpn-subscriptions-16.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Au1rxx-free-vpn-subscriptions-16] "
+  Au1rxx-free-vpn-subscriptions-17:
+    type: http
+    url: "https://raw.githubusercontent.com/Au1rxx/free-vpn-subscriptions/main/output/clash.yaml"
+    path: ./providers/Au1rxx-free-vpn-subscriptions-17.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Au1rxx-free-vpn-subscriptions-17] "
+  Barabama-FreeNodes-18:
+    type: http
+    url: "https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/datiya.yaml"
+    path: ./providers/Barabama-FreeNodes-18.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Barabama-FreeNodes-18] "
+  Barabama-FreeNodes-19:
+    type: http
+    url: "https://raw.githubusercontent.com/Barabama/FreeNodes/refs/heads/main/nodes/oneclash.yaml"
+    path: ./providers/Barabama-FreeNodes-19.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Barabama-FreeNodes-19] "
+  LancelotRar-free-subs-20:
+    type: http
+    url: "https://raw.githubusercontent.com/LancelotRar/free-subs/HEAD/src/vpngate-nodes/all-nodes-generated.yaml"
+    path: ./providers/LancelotRar-free-subs-20.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[LancelotRar-free-subs-20] "
+  PuddinCat-BestClash-21:
+    type: http
+    url: "https://raw.githubusercontent.com/PuddinCat/BestClash/main/proxies.yaml"
+    path: ./providers/PuddinCat-BestClash-21.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[PuddinCat-BestClash-21] "
+  SnapdragonLee-SystemProxy-22:
+    type: http
+    url: "https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/HEAD/clash.config.template.yaml"
+    path: ./providers/SnapdragonLee-SystemProxy-22.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[SnapdragonLee-SystemProxy-22] "
+  SnapdragonLee-SystemProxy-23:
+    type: http
+    url: "https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/master/dist/clash_config.yaml"
+    path: ./providers/SnapdragonLee-SystemProxy-23.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[SnapdragonLee-SystemProxy-23] "
+  SnapdragonLee-SystemProxy-24:
+    type: http
+    url: "https://raw.githubusercontent.com/SnapdragonLee/SystemProxy/master/dist/clash_config_extra_US.yaml"
+    path: ./providers/SnapdragonLee-SystemProxy-24.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[SnapdragonLee-SystemProxy-24] "
+  awesome-vpn-awesome-vpn-25:
+    type: http
+    url: "https://raw.githubusercontent.com/awesome-vpn/awesome-vpn/master/clash.yaml"
+    path: ./providers/awesome-vpn-awesome-vpn-25.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[awesome-vpn-awesome-vpn-25] "
+  chengaopan-AutoMergePublicNodes-26:
+    type: http
+    url: "https://raw.githubusercontent.com/chengaopan/AutoMergePublicNodes/master/list.yml"
+    path: ./providers/chengaopan-AutoMergePublicNodes-26.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[chengaopan-AutoMergePublicNodes-26] "
+  freenodess-freenodess-27:
+    type: http
+    url: "https://raw.githubusercontent.com/freenodess/freenodess/refs/heads/main/nodes/clash.yaml"
+    path: ./providers/freenodess-freenodess-27.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[freenodess-freenodess-27] "
+  freenodess-freenodess-28:
+    type: http
+    url: "https://raw.githubusercontent.com/freenodess/freenodess/refs/heads/main/output/clash.yaml"
+    path: ./providers/freenodess-freenodess-28.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[freenodess-freenodess-28] "
+  guo0914-Free-Node-29:
+    type: http
+    url: "https://raw.githubusercontent.com/guo0914/Free-Node/main/clash.yaml"
+    path: ./providers/guo0914-Free-Node-29.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[guo0914-Free-Node-29] "
+  haiwanai-free-nodes-30:
+    type: http
+    url: "https://raw.githubusercontent.com/haiwanai/free-nodes/main/sub.yaml"
+    path: ./providers/haiwanai-free-nodes-30.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[haiwanai-free-nodes-30] "
+  hamzawih0-zorVPN-31:
+    type: http
+    url: "https://raw.githubusercontent.com/hamzawih0/zorVPN/HEAD/clash.yaml"
+    path: ./providers/hamzawih0-zorVPN-31.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[hamzawih0-zorVPN-31] "
+  hamzawih0-zorVPN-32:
+    type: http
+    url: "https://raw.githubusercontent.com/hamzawih0/zorVPN/main/ZorVPN.yaml"
+    path: ./providers/hamzawih0-zorVPN-32.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[hamzawih0-zorVPN-32] "
+  huaxinCLUB-NodeSpider-33:
+    type: http
+    url: "https://raw.githubusercontent.com/huaxinCLUB/NodeSpider/master/newYaml/mattkaydiary.yaml"
+    path: ./providers/huaxinCLUB-NodeSpider-33.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[huaxinCLUB-NodeSpider-33] "
+  kooker-FreeSubsCheck-34:
+    type: http
+    url: "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/all.yaml"
+    path: ./providers/kooker-FreeSubsCheck-34.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[kooker-FreeSubsCheck-34] "
+  kooker-FreeSubsCheck-35:
+    type: http
+    url: "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/mihomo.yaml"
+    path: ./providers/kooker-FreeSubsCheck-35.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[kooker-FreeSubsCheck-35] "
+  ma-1003-pony-nodes-36:
+    type: http
+    url: "https://raw.githubusercontent.com/ma-1003/pony-nodes/main/dist/clash.yaml"
+    path: ./providers/ma-1003-pony-nodes-36.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[ma-1003-pony-nodes-36] "
+  nostalume-FreeNodes-37:
+    type: http
+    url: "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/au1rxx-clash.yaml"
+    path: ./providers/nostalume-FreeNodes-37.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[nostalume-FreeNodes-37] "
+  nostalume-FreeNodes-38:
+    type: http
+    url: "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/au1rxx-v2ray.yaml"
+    path: ./providers/nostalume-FreeNodes-38.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[nostalume-FreeNodes-38] "
+  nostalume-FreeNodes-39:
+    type: http
+    url: "https://raw.githubusercontent.com/nostalume/FreeNodes/HEAD/nodes/clashmeta.yaml"
+    path: ./providers/nostalume-FreeNodes-39.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[nostalume-FreeNodes-39] "
+  oversizexl-FreeSubsCheck-40:
+    type: http
+    url: "https://raw.githubusercontent.com/oversizexl/FreeSubsCheck/main/all.yaml"
+    path: ./providers/oversizexl-FreeSubsCheck-40.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[oversizexl-FreeSubsCheck-40] "
+  oversizexl-FreeSubsCheck-41:
+    type: http
+    url: "https://raw.githubusercontent.com/oversizexl/FreeSubsCheck/main/mihomo.yaml"
+    path: ./providers/oversizexl-FreeSubsCheck-41.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[oversizexl-FreeSubsCheck-41] "
+  peasoft-NoMoreWalls-42:
+    type: http
+    url: "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.yml"
+    path: ./providers/peasoft-NoMoreWalls-42.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[peasoft-NoMoreWalls-42] "
+  peasoft-NoMoreWalls-43:
+    type: http
+    url: "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/snippets/nodes.meta.yml"
+    path: ./providers/peasoft-NoMoreWalls-43.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[peasoft-NoMoreWalls-43] "
+  pojiezhiyuanjun-freev2-44:
+    type: http
+    url: "https://raw.githubusercontent.com/pojiezhiyuanjun/freev2/master/0727clash.yml"
+    path: ./providers/pojiezhiyuanjun-freev2-44.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[pojiezhiyuanjun-freev2-44] "
+  shaoyouvip-free-45:
+    type: http
+    url: "https://raw.githubusercontent.com/shaoyouvip/free/main/mihomo.yaml"
+    path: ./providers/shaoyouvip-free-45.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[shaoyouvip-free-45] "
+  shaoyouvip-free-46:
+    type: http
+    url: "https://raw.githubusercontent.com/shaoyouvip/free/refs/heads/main/all.yaml"
+    path: ./providers/shaoyouvip-free-46.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[shaoyouvip-free-46] "
+  shifeiquan520-shifeiquan3-47:
+    type: http
+    url: "https://raw.githubusercontent.com/shifeiquan520/shifeiquan3/HEAD/output/clash.yaml"
+    path: ./providers/shifeiquan520-shifeiquan3-47.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[shifeiquan520-shifeiquan3-47] "
+  snakem982-proxypool-48:
+    type: http
+    url: "https://raw.githubusercontent.com/snakem982/proxypool/main/source/clash-meta-2.yaml"
+    path: ./providers/snakem982-proxypool-48.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[snakem982-proxypool-48] "
+  v2raynnodes-v2rayfree-49:
+    type: http
+    url: "https://raw.githubusercontent.com/v2raynnodes/v2rayfree/HEAD/nodes/clashmeta.yaml"
+    path: ./providers/v2raynnodes-v2rayfree-49.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[v2raynnodes-v2rayfree-49] "
+  v2raynnodes-v2rayfree-50:
+    type: http
+    url: "https://raw.githubusercontent.com/v2raynnodes/v2rayfree/HEAD/nodes/ndnode.yaml"
+    path: ./providers/v2raynnodes-v2rayfree-50.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[v2raynnodes-v2rayfree-50] "
+  v2raynnodes-v2rayfree-51:
+    type: http
+    url: "https://raw.githubusercontent.com/v2raynnodes/v2rayfree/HEAD/nodes/nodev2ray.yaml"
+    path: ./providers/v2raynnodes-v2rayfree-51.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[v2raynnodes-v2rayfree-51] "
+  xyfqzy-free-nodes-52:
+    type: http
+    url: "https://raw.githubusercontent.com/xyfqzy/free-nodes/HEAD/docs/subscriptions/clash.yaml"
+    path: ./providers/xyfqzy-free-nodes-52.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[xyfqzy-free-nodes-52] "
+  zhuhaiuk-free-nodes-53:
+    type: http
+    url: "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/main/clash_config.yaml"
+    path: ./providers/zhuhaiuk-free-nodes-53.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[zhuhaiuk-free-nodes-53] "
+  zyzmzyz-free-nodes-54:
+    type: http
+    url: "https://raw.githubusercontent.com/zyzmzyz/free-nodes/master/Clash.yml"
+    path: ./providers/zyzmzyz-free-nodes-54.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[zyzmzyz-free-nodes-54] "
+  nodes.udptoos.com-55:
+    type: http
+    url: "https://nodes.udptoos.com/subscriptions/clash.yaml"
+    path: ./providers/nodes.udptoos.com-55.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[nodes.udptoos.com-55] "
+  sunmiao4458.github.io-56:
+    type: http
+    url: "https://sunmiao4458.github.io/free-proxy-airport/clash.yaml"
+    path: ./providers/sunmiao4458.github.io-56.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[sunmiao4458.github.io-56] "
+  zorvpn.xxaweii.workers.dev-57:
+    type: http
+    url: "https://zorvpn.xxaweii.workers.dev/clash"
+    path: ./providers/zorvpn.xxaweii.workers.dev-57.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[zorvpn.xxaweii.workers.dev-57] "
+  peasoft-NoMoreWalls-58:
+    type: http
+    url: "https://ghproxy.net/https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/snippets/rules.yml"
+    path: ./providers/peasoft-NoMoreWalls-58.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[peasoft-NoMoreWalls-58] "
+  Barabama-FreeNodes-59:
+    type: http
+    url: "https://raw.githubusercontent.com/Barabama/FreeNodes/HEAD/nodes/merged.yaml"
+    path: ./providers/Barabama-FreeNodes-59.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[Barabama-FreeNodes-59] "
+  F0rc3Run-F0rc3Run-60:
+    type: http
+    url: "https://raw.githubusercontent.com/F0rc3Run/F0rc3Run/refs/heads/main/Best-Results/clash.yaml"
+    path: ./providers/F0rc3Run-F0rc3Run-60.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[F0rc3Run-F0rc3Run-60] "
+  peasoft-NoMoreWalls-61:
+    type: http
+    url: "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/snippets/nodes.yml"
+    path: ./providers/peasoft-NoMoreWalls-61.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[peasoft-NoMoreWalls-61] "
+  v2raydog-node-free-nodes-62:
+    type: http
+    url: "https://raw.githubusercontent.com/v2raydog-node/free-nodes/main/clash.yaml"
+    path: ./providers/v2raydog-node-free-nodes-62.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[v2raydog-node-free-nodes-62] "
+  yuluo688-clash-hot-countries-63:
+    type: http
+    url: "https://raw.githubusercontent.com/yuluo688/clash-hot-countries/HEAD/clash-hot-countries.yaml"
+    path: ./providers/yuluo688-clash-hot-countries-63.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[yuluo688-clash-hot-countries-63] "
+  yuluo688-clash-hot-countries-64:
+    type: http
+    url: "https://raw.githubusercontent.com/yuluo688/clash-hot-countries/master/clash-hot-countries-en.yaml"
+    path: ./providers/yuluo688-clash-hot-countries-64.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[yuluo688-clash-hot-countries-64] "
+  yuluo688-clash-hot-countries-65:
+    type: http
+    url: "https://raw.githubusercontent.com/yuluo688/clash-hot-countries/master/clash-hot-countries-zh.yaml"
+    path: ./providers/yuluo688-clash-hot-countries-65.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[yuluo688-clash-hot-countries-65] "
+  zhuhaiuk-free-nodes-66:
+    type: http
+    url: "https://raw.githubusercontent.com/zhuhaiuk/free-nodes/HEAD/extra_clash_config.yaml"
+    path: ./providers/zhuhaiuk-free-nodes-66.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[zhuhaiuk-free-nodes-66] "
+  ermaozi-get_subscribe-67:
+    type: http
+    url: "https://raw.githubusercontent.com/ermaozi/get_subscribe/HEAD/subscribe/unreachable/clash.yml"
+    path: ./providers/ermaozi-get_subscribe-67.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[ermaozi-get_subscribe-67] "
+  yy1588133-proxy-pool-68:
+    type: http
+    url: "https://gh-proxy.com/raw.githubusercontent.com/yy1588133/proxy-pool/main/clash.yaml"
+    path: ./providers/yy1588133-proxy-pool-68.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[yy1588133-proxy-pool-68] "
+  NiREvil-vless-69:
+    type: http
+    url: "https://raw.githubusercontent.com/NiREvil/vless/main/sub/clash-meta.yml"
+    path: ./providers/NiREvil-vless-69.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[NiREvil-vless-69] "
+  ermaozi-get_subscribe-70:
+    type: http
+    url: "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/clash.yml"
+    path: ./providers/ermaozi-get_subscribe-70.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[ermaozi-get_subscribe-70] "
+  liuweicool77-maker-free-node-hub-71:
+    type: http
+    url: "https://raw.githubusercontent.com/liuweicool77-maker/free-node-hub/HEAD/dist/free-proxies.yaml"
+    path: ./providers/liuweicool77-maker-free-node-hub-71.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[liuweicool77-maker-free-node-hub-71] "
+  yy1588133-proxy-pool-72:
+    type: http
+    url: "https://raw.githubusercontent.com/yy1588133/proxy-pool/main/clash.yaml"
+    path: ./providers/yy1588133-proxy-pool-72.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+    override:
+      additional-prefix: "[yy1588133-proxy-pool-72] "
+proxy-groups:
+  - name: "🚀 节点选择"
+    type: select
+    proxies: ["⚡ 自动测速", "♻️ 故障转移", DIRECT]
+    use: [free-nodes-clashfree-01, free-nodes-clashfree-02, free-nodes-clashfree-03, Au1rxx-free-vpn-subscriptions-04, Au1rxx-free-vpn-subscriptions-05, ermaozi-get_subscribe-06, igareck-vpn-configs-for-russia-07, free.datiya.com-08, free.datiya.com-09, free.datiya.com-10, node.clashnode.cc-11, node.clashnode.cc-12, sfdr.zaixianyouxi.dpdns.org-13, blog.ermao.net-14, translate.yandex.ru-15, Au1rxx-free-vpn-subscriptions-16, Au1rxx-free-vpn-subscriptions-17, Barabama-FreeNodes-18, Barabama-FreeNodes-19, LancelotRar-free-subs-20, PuddinCat-BestClash-21, SnapdragonLee-SystemProxy-22, SnapdragonLee-SystemProxy-23, SnapdragonLee-SystemProxy-24, awesome-vpn-awesome-vpn-25, chengaopan-AutoMergePublicNodes-26, freenodess-freenodess-27, freenodess-freenodess-28, guo0914-Free-Node-29, haiwanai-free-nodes-30, hamzawih0-zorVPN-31, hamzawih0-zorVPN-32, huaxinCLUB-NodeSpider-33, kooker-FreeSubsCheck-34, kooker-FreeSubsCheck-35, ma-1003-pony-nodes-36, nostalume-FreeNodes-37, nostalume-FreeNodes-38, nostalume-FreeNodes-39, oversizexl-FreeSubsCheck-40, oversizexl-FreeSubsCheck-41, peasoft-NoMoreWalls-42, peasoft-NoMoreWalls-43, pojiezhiyuanjun-freev2-44, shaoyouvip-free-45, shaoyouvip-free-46, shifeiquan520-shifeiquan3-47, snakem982-proxypool-48, v2raynnodes-v2rayfree-49, v2raynnodes-v2rayfree-50, v2raynnodes-v2rayfree-51, xyfqzy-free-nodes-52, zhuhaiuk-free-nodes-53, zyzmzyz-free-nodes-54, nodes.udptoos.com-55, sunmiao4458.github.io-56, zorvpn.xxaweii.workers.dev-57, peasoft-NoMoreWalls-58, Barabama-FreeNodes-59, F0rc3Run-F0rc3Run-60, peasoft-NoMoreWalls-61, v2raydog-node-free-nodes-62, yuluo688-clash-hot-countries-63, yuluo688-clash-hot-countries-64, yuluo688-clash-hot-countries-65, zhuhaiuk-free-nodes-66, ermaozi-get_subscribe-67, yy1588133-proxy-pool-68, NiREvil-vless-69, ermaozi-get_subscribe-70, liuweicool77-maker-free-node-hub-71, yy1588133-proxy-pool-72]
+  - name: "⚡ 自动测速"
+    type: url-test
+    url: http://www.gstatic.com/generate_204
+    interval: 600
+    tolerance: 100
+    lazy: true
+    use: [free-nodes-clashfree-01, free-nodes-clashfree-02, free-nodes-clashfree-03, Au1rxx-free-vpn-subscriptions-04, Au1rxx-free-vpn-subscriptions-05, ermaozi-get_subscribe-06, igareck-vpn-configs-for-russia-07, free.datiya.com-08, free.datiya.com-09, free.datiya.com-10, node.clashnode.cc-11, node.clashnode.cc-12, sfdr.zaixianyouxi.dpdns.org-13, blog.ermao.net-14, translate.yandex.ru-15, Au1rxx-free-vpn-subscriptions-16, Au1rxx-free-vpn-subscriptions-17, Barabama-FreeNodes-18, Barabama-FreeNodes-19, LancelotRar-free-subs-20, PuddinCat-BestClash-21, SnapdragonLee-SystemProxy-22, SnapdragonLee-SystemProxy-23, SnapdragonLee-SystemProxy-24, awesome-vpn-awesome-vpn-25, chengaopan-AutoMergePublicNodes-26, freenodess-freenodess-27, freenodess-freenodess-28, guo0914-Free-Node-29, haiwanai-free-nodes-30, hamzawih0-zorVPN-31, hamzawih0-zorVPN-32, huaxinCLUB-NodeSpider-33, kooker-FreeSubsCheck-34, kooker-FreeSubsCheck-35, ma-1003-pony-nodes-36, nostalume-FreeNodes-37, nostalume-FreeNodes-38, nostalume-FreeNodes-39, oversizexl-FreeSubsCheck-40, oversizexl-FreeSubsCheck-41, peasoft-NoMoreWalls-42, peasoft-NoMoreWalls-43, pojiezhiyuanjun-freev2-44, shaoyouvip-free-45, shaoyouvip-free-46, shifeiquan520-shifeiquan3-47, snakem982-proxypool-48, v2raynnodes-v2rayfree-49, v2raynnodes-v2rayfree-50, v2raynnodes-v2rayfree-51, xyfqzy-free-nodes-52, zhuhaiuk-free-nodes-53, zyzmzyz-free-nodes-54, nodes.udptoos.com-55, sunmiao4458.github.io-56, zorvpn.xxaweii.workers.dev-57, peasoft-NoMoreWalls-58, Barabama-FreeNodes-59, F0rc3Run-F0rc3Run-60, peasoft-NoMoreWalls-61, v2raydog-node-free-nodes-62, yuluo688-clash-hot-countries-63, yuluo688-clash-hot-countries-64, yuluo688-clash-hot-countries-65, zhuhaiuk-free-nodes-66, ermaozi-get_subscribe-67, yy1588133-proxy-pool-68, NiREvil-vless-69, ermaozi-get_subscribe-70, liuweicool77-maker-free-node-hub-71, yy1588133-proxy-pool-72]
+  - name: "♻️ 故障转移"
+    type: fallback
+    url: http://www.gstatic.com/generate_204
+    interval: 600
+    lazy: true
+    use: [free-nodes-clashfree-01, free-nodes-clashfree-02, free-nodes-clashfree-03, Au1rxx-free-vpn-subscriptions-04, Au1rxx-free-vpn-subscriptions-05, ermaozi-get_subscribe-06, igareck-vpn-configs-for-russia-07, free.datiya.com-08, free.datiya.com-09, free.datiya.com-10, node.clashnode.cc-11, node.clashnode.cc-12, sfdr.zaixianyouxi.dpdns.org-13, blog.ermao.net-14, translate.yandex.ru-15, Au1rxx-free-vpn-subscriptions-16, Au1rxx-free-vpn-subscriptions-17, Barabama-FreeNodes-18, Barabama-FreeNodes-19, LancelotRar-free-subs-20, PuddinCat-BestClash-21, SnapdragonLee-SystemProxy-22, SnapdragonLee-SystemProxy-23, SnapdragonLee-SystemProxy-24, awesome-vpn-awesome-vpn-25, chengaopan-AutoMergePublicNodes-26, freenodess-freenodess-27, freenodess-freenodess-28, guo0914-Free-Node-29, haiwanai-free-nodes-30, hamzawih0-zorVPN-31, hamzawih0-zorVPN-32, huaxinCLUB-NodeSpider-33, kooker-FreeSubsCheck-34, kooker-FreeSubsCheck-35, ma-1003-pony-nodes-36, nostalume-FreeNodes-37, nostalume-FreeNodes-38, nostalume-FreeNodes-39, oversizexl-FreeSubsCheck-40, oversizexl-FreeSubsCheck-41, peasoft-NoMoreWalls-42, peasoft-NoMoreWalls-43, pojiezhiyuanjun-freev2-44, shaoyouvip-free-45, shaoyouvip-free-46, shifeiquan520-shifeiquan3-47, snakem982-proxypool-48, v2raynnodes-v2rayfree-49, v2raynnodes-v2rayfree-50, v2raynnodes-v2rayfree-51, xyfqzy-free-nodes-52, zhuhaiuk-free-nodes-53, zyzmzyz-free-nodes-54, nodes.udptoos.com-55, sunmiao4458.github.io-56, zorvpn.xxaweii.workers.dev-57, peasoft-NoMoreWalls-58, Barabama-FreeNodes-59, F0rc3Run-F0rc3Run-60, peasoft-NoMoreWalls-61, v2raydog-node-free-nodes-62, yuluo688-clash-hot-countries-63, yuluo688-clash-hot-countries-64, yuluo688-clash-hot-countries-65, zhuhaiuk-free-nodes-66, ermaozi-get_subscribe-67, yy1588133-proxy-pool-68, NiREvil-vless-69, ermaozi-get_subscribe-70, liuweicool77-maker-free-node-hub-71, yy1588133-proxy-pool-72]
+rules:
+  - GEOIP,CN,DIRECT
+  - MATCH,🚀 节点选择
