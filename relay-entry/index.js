@@ -113,7 +113,8 @@ let SHARE_SUBS = {}; // token -> {url, expires} share subscription endpoint (202
 // share_stats.enc, encrypted to a public key derived from this
 // relay's CONFIG_TOKEN env secret (X25519 ECIES); the plaintext token
 // never sits in the gist config or this repo. Without CONFIG_TOKEN
-// stats stay in memory only (userinfo still shows live totals).
+// an ephemeral per-boot keypair is used and the owner re-encrypts
+// on next sync (see statsPrivKey).
 let SHARE_PREFIX_LABEL = {}; // slot prefix (shareA) -> label (guest)
 let shareStats = { links: {} };
 let statsCfg = null;       // {gist_id, enc} from lines.json
@@ -137,13 +138,27 @@ function statsEntry(label) {
   }
   return shareStats.links[label];
 }
+let statsEphemeralPriv = null;
 function statsPrivKey() {
-  if (!CONFIG_TOKEN || CONFIG_TOKEN.length < 8) return null;
-  const seed = crypto.createHash('sha256')
-    .update('share-stats-v1:' + CONFIG_TOKEN).digest();
-  const der = Buffer.concat(
-    [Buffer.from('302e020100300506032b656e04220420', 'hex'), seed]);
-  return crypto.createPrivateKey({ key: der, format: 'der', type: 'pkcs8' });
+  if (CONFIG_TOKEN && CONFIG_TOKEN.length >= 8) {
+    const seed = crypto.createHash('sha256')
+      .update('share-stats-v1:' + CONFIG_TOKEN).digest();
+    const der = Buffer.concat(
+      [Buffer.from('302e020100300506032b656e04220420', 'hex'), seed]);
+    return crypto.createPrivateKey(
+      { key: der, format: 'der', type: 'pkcs8' });
+  }
+  // No CONFIG_TOKEN on this deployment (verified 2026-12-30): use a
+  // per-boot ephemeral keypair. The owner side re-encrypts the token
+  // to the new public key on its next register/sync (share_links.py
+  // detects the pubkey change), and counters accumulated meanwhile
+  // stay in memory and flush once the fresh ciphertext arrives via
+  // the config fetch. Only a second restart before that sync could
+  // lose the in-memory window.
+  if (!statsEphemeralPriv) {
+    statsEphemeralPriv = crypto.generateKeyPairSync('x25519').privateKey;
+  }
+  return statsEphemeralPriv;
 }
 function statsPubB64() {
   const priv = statsPrivKey();
