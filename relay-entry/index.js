@@ -332,10 +332,12 @@ function serveShareSub(token, res) {
   }
   const url = sub.url + (sub.url.includes('?') ? '&' : '?') + 'ts=' + Date.now();
   const up = https.get(url, { headers: { 'User-Agent': 'relay-entry' } }, (upRes) => {
-    let body = '';
+    const chunks = [];
+    let bodyLen = 0;
     upRes.on('data', (d) => {
-      body += d;
-      if (body.length > 1024 * 1024) up.destroy();
+      chunks.push(d);
+      bodyLen += d.length;
+      if (bodyLen > 1024 * 1024) up.destroy();
     });
     upRes.on('end', () => {
       if (upRes.statusCode !== 200) {
@@ -351,7 +353,7 @@ function serveShareSub(token, res) {
         'Profile-Update-Interval': '3',
         'Cache-Control': 'no-store',
       });
-      res.end(body);
+      res.end(Buffer.concat(chunks));
     });
   });
   up.setTimeout(15000, () => up.destroy());
