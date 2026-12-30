@@ -121,7 +121,8 @@ let SHARE_LABEL_FIRST = {};  // label -> first-import epoch sec (from config)
 let SHARE_LABEL_VALIDITY = {}; // label -> validity days from first import
 // Validity runs from first import (2026-12-30, user decision,
 // default): a share link's clock starts at its first successful
-// subscription pull; expiry = first import + validity days (7).
+// subscription pull; expiry = first import + validity days
+// (default 7 days when the user does not specify a duration).
 // Refreshes never extend it. Before first import the userinfo
 // expire shows generation+7d as a placeholder estimate only and
 // the link is NOT killed at that placeholder time.
@@ -362,7 +363,12 @@ function recordSharePull(label) {
   const e = statsEntry(label);
   const now = beijingIso(Date.now());
   e.pulls += 1;
-  if (!e.first_pull) e.first_pull = now; // validity clock starts here
+  if (!e.first_pull) {
+    // Seed from config-locked first import if the owner knows it;
+    // otherwise this pull is the first import and starts the clock.
+    e.first_pull = SHARE_LABEL_FIRST[label]
+      ? beijingIso(SHARE_LABEL_FIRST[label] * 1000) : now;
+  }
   e.last_pull = now;
   e.events.push(now);
   touchActive(e);
@@ -411,12 +417,16 @@ function recordShareReject(label) {
 }
 function shareFirstPullEpoch(label) {
   if (!label) return null;
+  // Config-locked first import wins: it is backfilled from stats by
+  // the owner and must not be moved by a later relay restart whose
+  // in-memory stats had not loaded yet when a pull arrived.
+  if (SHARE_LABEL_FIRST[label]) return SHARE_LABEL_FIRST[label];
   const e = statsEntry(label);
   if (e.first_pull) {
     const t = Date.parse(e.first_pull);
     if (Number.isFinite(t)) return Math.floor(t / 1000);
   }
-  return SHARE_LABEL_FIRST[label] || null;
+  return null;
 }
 function shareEffectiveExpiry(label, placeholder) {
   const first = shareFirstPullEpoch(label);
