@@ -295,7 +295,11 @@ function fetchConfig(url, redirectsLeft) {
                   u.host === 'gist.githubusercontent.com' &&
                   /^[0-9a-f]{32,64}$/.test(tok) &&
                   Number.isFinite(Number(s.expires))) {
-                subs[tok] = { url: s.url, expires: Number(s.expires) };
+                const total = Number(s.total);
+                subs[tok] = { url: s.url, expires: Number(s.expires),
+                  // Default share-subscription display (2026-12-30):
+                  // expiry date shown, traffic total defaults to 100GB.
+                  total: Number.isFinite(total) && total > 0 ? total : 107374182400 };
               }
             } catch {}
           }
@@ -349,7 +353,7 @@ function serveShareSub(token, res) {
         'Content-Type': 'text/yaml; charset=utf-8',
         'Content-Disposition': 'attachment; filename="free-nodes-subscription.yaml"',
         'Subscription-Userinfo':
-          `upload=0; download=0; total=1099511627776; expire=${sub.expires}`,
+          `upload=0; download=0; total=${sub.total || 107374182400}; expire=${sub.expires}`,
         'Profile-Update-Interval': '3',
         'Cache-Control': 'no-store',
       });
