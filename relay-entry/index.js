@@ -349,9 +349,11 @@ function serveShareSub(token, res) {
         res.end('expired');
         return;
       }
+      const subName = String(sub.name || 'KulinAirport').replace(/[^\w .\-]/g, '') || 'KulinAirport';
       res.writeHead(200, {
         'Content-Type': 'text/yaml; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="free-nodes-subscription.yaml"',
+        'Content-Disposition': `attachment; filename="${subName}.yaml"`,
+        'Profile-Title': 'base64:' + Buffer.from(subName, 'utf8').toString('base64'),
         'Subscription-Userinfo':
           `upload=0; download=0; total=${sub.total || 107374182400}; expire=${sub.expires}`,
         'Profile-Update-Interval': '3',
