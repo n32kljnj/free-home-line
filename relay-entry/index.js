@@ -432,7 +432,10 @@ function shareEffectiveExpiry(label, placeholder) {
   const first = shareFirstPullEpoch(label);
   if (!first) return placeholder; // estimate only, not enforced
   const days = SHARE_LABEL_VALIDITY[label] || 7;
-  return first + days * 86400;
+  // Round to whole seconds: fractional validity (e.g. 5 minutes)
+  // otherwise yields expire=....999998, which Clash cannot parse
+  // as a unix timestamp and shows '-' instead of the expiry date.
+  return Math.round(first + days * 86400);
 }
 function shareLinkExpired(label) {
   const first = shareFirstPullEpoch(label);
