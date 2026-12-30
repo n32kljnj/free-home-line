@@ -296,6 +296,45 @@ function statsFlushBeforeExit(done) {
 }
 process.on('SIGTERM', () => statsFlushBeforeExit(() => process.exit(0)));
 
+// Single-device limit for share links (2026-12-30, user-chosen
+// default): per share label, only one source may hold active node
+// connections at a time. Clash subscriptions carry no device ID, so
+// "device" is approximated by the source of active connections: the
+// same source may open many connections (client speed tests), a
+// second source is rejected while the first still has active
+// connections, and once the old source has no active connections a
+// new source takes over immediately (IP changes on WiFi/mobile are
+// not locked out). Only a hash of the source address is kept, in
+// memory only, never persisted or logged. Subscription pulls are
+// not limited; home/original slots are never limited.
+const shareDevice = {}; // label -> {hash, conns}
+function shareLabelOf(lineId) {
+  const m = /^(share[A-Za-z]+)\d+$/.exec(lineId || '');
+  return m ? (SHARE_PREFIX_LABEL[m[1]] || null) : null;
+}
+function sourceHash(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '')
+    .split(',')[0].trim();
+  const ip = xff || (req.socket && req.socket.remoteAddress) || '';
+  return crypto.createHash('sha256').update(ip).digest('hex').slice(0, 16);
+}
+// Returns true if this connection may proceed (and registers it;
+// caller must call shareDeviceRelease on close).
+function shareDeviceAcquire(label, hash) {
+  const cur = shareDevice[label];
+  if (!cur || cur.conns <= 0 || cur.hash === hash) {
+    shareDevice[label] = { hash, conns: (cur && cur.hash === hash
+                                         ? cur.conns : 0) + 1 };
+    return true;
+  }
+  return false;
+}
+function shareDeviceRelease(label, hash) {
+  const cur = shareDevice[label];
+  if (cur && cur.hash === hash && cur.conns > 0) cur.conns -= 1;
+}
+
+
 
 function uuidBytes(u) {
   const hex = String(u).replace(/-/g, '');
@@ -842,6 +881,21 @@ wss.on('connection', (ws, req) => {
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
   const line = req._line;
+  const devLabel = shareLabelOf(line.id);
+  const devHash = devLabel ? sourceHash(req) : null;
+  if (devLabel && !shareDeviceAcquire(devLabel, devHash)) {
+    try { ws.close(); } catch {}
+    return;
+  }
+  let devReleased = false;
+  const devRelease = () => {
+    if (devLabel && !devReleased) {
+      devReleased = true;
+      shareDeviceRelease(devLabel, devHash);
+    }
+  };
+  ws.on('close', devRelease);
+  ws.on('error', devRelease);
   let buf = Buffer.alloc(0);
   let remote = null;
   let headerDone = false;
