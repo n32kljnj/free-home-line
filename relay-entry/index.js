@@ -99,6 +99,7 @@ const WARM_MAX_AGE_MS = envNum(process.env.WARM_MAX_AGE_MS, 60 * 1000);
 const STARTED_AT = Date.now();
 
 let LINES = {}; // path -> {uuidBuf, ur_host, ur_port}
+let SHARE_SUBS = {}; // token -> {url, expires} share subscription endpoint (2026-12-30)
 
 function uuidBytes(u) {
   const hex = String(u).replace(/-/g, '');
@@ -283,6 +284,22 @@ function fetchConfig(url, redirectsLeft) {
         if (Object.keys(next).length) {
           settled = true;
           LINES = next;
+          // Share subscription endpoint entries (2026-12-30): token ->
+          // {url, expires}. URL host is pinned to gist raw so the
+          // endpoint can never be turned into a fetch proxy.
+          const subs = {};
+          for (const [tok, s] of Object.entries(cfg.share_subs || {})) {
+            try {
+              const u = new URL(s.url);
+              if (u.protocol === 'https:' &&
+                  u.host === 'gist.githubusercontent.com' &&
+                  /^[0-9a-f]{32,64}$/.test(tok) &&
+                  Number.isFinite(Number(s.expires))) {
+                subs[tok] = { url: s.url, expires: Number(s.expires) };
+              }
+            } catch {}
+          }
+          SHARE_SUBS = subs;
           fetchFailures = 0;
           console.log('config loaded:', Object.keys(next).join(','));
           warmSyncPools();
@@ -300,7 +317,55 @@ function fetchConfig(url, redirectsLeft) {
 }
 fetchConfig();
 
+// Share subscription endpoint (2026-12-30, user-requested): serves a
+// share link's YAML with a subscription-userinfo header so Clash
+// Verge shows the expiry date like airport subscriptions. Content is
+// fetched fresh from the share gist on every request, so patrol sync
+// pushes show up immediately. Unknown/expired token -> 410; expiry
+// also removes the entry slots, so cached subscriptions die too.
+function serveShareSub(token, res) {
+  const sub = SHARE_SUBS[token];
+  if (!sub || Date.now() / 1000 >= sub.expires) {
+    res.writeHead(410, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('expired');
+    return;
+  }
+  const url = sub.url + (sub.url.includes('?') ? '&' : '?') + 'ts=' + Date.now();
+  const up = https.get(url, { headers: { 'User-Agent': 'relay-entry' } }, (upRes) => {
+    let body = '';
+    upRes.on('data', (d) => {
+      body += d;
+      if (body.length > 1024 * 1024) up.destroy();
+    });
+    upRes.on('end', () => {
+      if (upRes.statusCode !== 200) {
+        res.writeHead(410, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('expired');
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/yaml; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="free-nodes-subscription.yaml"',
+        'Subscription-Userinfo':
+          `upload=0; download=0; total=1099511627776; expire=${sub.expires}`,
+        'Profile-Update-Interval': '3',
+        'Cache-Control': 'no-store',
+      });
+      res.end(body);
+    });
+  });
+  up.setTimeout(15000, () => up.destroy());
+  up.on('error', () => {
+    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' });
+    res.end('upstream error');
+  });
+}
+
 const server = http.createServer((req, res) => {
+  let pathname = '';
+  try { pathname = new URL(req.url, 'http://x').pathname; } catch {}
+  const m = pathname.match(/^\/sub\/([0-9a-f]{32,64})$/);
+  if (m) { serveShareSub(m[1], res); return; }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end('<!doctype html><title>Notes</title><h1>Notes</h1><p>Personal notes service. Nothing to see here.</p><!-- relay-entry 2026-12-12 degrade+token+probe -->');
 });
