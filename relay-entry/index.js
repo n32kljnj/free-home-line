@@ -116,6 +116,16 @@ let SHARE_SUBS = {}; // token -> {url, expires} share subscription endpoint (202
 // an ephemeral per-boot keypair is used and the owner re-encrypts
 // on next sync (see statsPrivKey).
 let SHARE_PREFIX_LABEL = {}; // slot prefix (shareA) -> label (guest)
+let SHARE_LABEL_TOTAL = {};  // label -> traffic quota bytes (100GB default)
+// Full basic monitoring per share link (2026-12-30, user-approved
+// default): online state + last active time, second-device reject
+// count/times (no plaintext IPs), daily up/down (Beijing days),
+// remaining quota/days (computed at query time), per-slot
+// connection/traffic distribution and dial failure counts. When a
+// link's cumulative up+down reaches its quota, new node connections
+// are refused (and live ones cut); subscription pulls still work so
+// the card shows the exhausted usage. Original/home slots are
+// never monitored or limited.
 let shareStats = { links: {} };
 let statsCfg = null;       // {gist_id, enc} from lines.json
 let statsToken = null;
@@ -134,9 +144,38 @@ function beijingIso(ts) {
 function statsEntry(label) {
   if (!shareStats.links[label]) {
     shareStats.links[label] = { pulls: 0, last_pull: null, events: [],
-                                up: 0, down: 0 };
+      up: 0, down: 0, last_active: null, online_conns: 0,
+      reject_count: 0, last_reject: null, reject_events: [],
+      quota_reject_count: 0, conn_fails: 0, daily: {}, slots: {} };
   }
-  return shareStats.links[label];
+  const e = shareStats.links[label];
+  // Tolerate entries persisted by older relay versions.
+  if (!e.daily) e.daily = {};
+  if (!e.slots) e.slots = {};
+  if (!e.reject_events) e.reject_events = [];
+  return e;
+}
+let beijingDayCache = { day: '', until: 0 };
+function beijingDay(ts) {
+  if (ts < beijingDayCache.until) return beijingDayCache.day;
+  const d = new Date(ts + 8 * 3600 * 1000);
+  const day = d.toISOString().slice(0, 10);
+  beijingDayCache = { day, until: ts + (86400000 -
+    ((ts + 8 * 3600 * 1000) % 86400000)) };
+  return day;
+}
+function touchActive(e) {
+  const now = Date.now();
+  if (now - (e._activeMs || 0) < 5000) return;
+  e._activeMs = now;
+  e.last_active = beijingIso(now);
+}
+function slotEntry(e, lineId) {
+  if (!e.slots[lineId]) {
+    e.slots[lineId] = { conns: 0, fails: 0, up: 0, down: 0,
+                        last_used: null };
+  }
+  return e.slots[lineId];
 }
 let statsEphemeralPriv = null;
 function statsPrivKey() {
@@ -230,6 +269,27 @@ function statsEnsureLoaded() {
         if (b.last_pull && (!e.last_pull || b.last_pull > e.last_pull)) {
           e.last_pull = b.last_pull;
         }
+        e.reject_count += Number(b.reject_count) || 0;
+        e.quota_reject_count += Number(b.quota_reject_count) || 0;
+        e.conn_fails += Number(b.conn_fails) || 0;
+        e.reject_events = [...(Array.isArray(b.reject_events)
+          ? b.reject_events : []), ...e.reject_events].slice(-50);
+        if (b.last_reject && (!e.last_reject ||
+            b.last_reject > e.last_reject)) e.last_reject = b.last_reject;
+        if (b.last_active && (!e.last_active ||
+            b.last_active > e.last_active)) e.last_active = b.last_active;
+        for (const [day, v] of Object.entries(b.daily || {})) {
+          const d = e.daily[day] || (e.daily[day] = { up: 0, down: 0 });
+          d.up += Number(v.up) || 0; d.down += Number(v.down) || 0;
+        }
+        for (const [slot, v] of Object.entries(b.slots || {})) {
+          const sl = slotEntry(e, slot);
+          sl.conns += Number(v.conns) || 0;
+          sl.fails += Number(v.fails) || 0;
+          sl.up += Number(v.up) || 0; sl.down += Number(v.down) || 0;
+          if (v.last_used && (!sl.last_used ||
+              v.last_used > sl.last_used)) sl.last_used = v.last_used;
+        }
       }
     } catch (e) {
       console.error('share stats parse failed', e.message);
@@ -247,9 +307,17 @@ function statsFlush(cb) {
   }
   statsDirty = false;
   lastStatsFlushAt = Date.now();
+  const cutoff = beijingDay(Date.now() - 40 * 86400000);
+  const links = {};
+  for (const [label, e] of Object.entries(shareStats.links)) {
+    for (const day of Object.keys(e.daily || {})) {
+      if (day < cutoff) delete e.daily[day];
+    }
+    const { _activeMs, ...rest } = e;
+    links[label] = rest;
+  }
   const content = JSON.stringify(
-    { updated_at: beijingIso(Date.now()), links: shareStats.links },
-    null, 1);
+    { updated_at: beijingIso(Date.now()), links }, null, 1);
   ghApi('PATCH', '/gists/' + statsCfg.gist_id,
         { files: { 'share-stats.json': { content } } },
         (err, status) => {
@@ -285,6 +353,7 @@ function recordSharePull(label) {
   e.pulls += 1;
   e.last_pull = now;
   e.events.push(now);
+  touchActive(e);
   if (e.events.length > STATS_EVENTS_CAP) {
     e.events = e.events.slice(-STATS_EVENTS_CAP);
   }
@@ -298,7 +367,42 @@ function recordShareTraffic(lineId, up, down) {
   const e = statsEntry(label);
   e.up += up;
   e.down += down;
+  const day = beijingDay(Date.now());
+  const d = e.daily[day] || (e.daily[day] = { up: 0, down: 0 });
+  d.up += up; d.down += down;
+  const sl = slotEntry(e, lineId);
+  sl.up += up; sl.down += down;
+  touchActive(e);
   statsMarkDirty();
+}
+function recordShareConn(lineId, ok) {
+  const label = shareLabelOf(lineId);
+  if (!label) return;
+  const e = statsEntry(label);
+  const sl = slotEntry(e, lineId);
+  if (ok) { sl.conns += 1; sl.last_used = beijingIso(Date.now()); }
+  else { sl.fails += 1; e.conn_fails += 1; }
+  touchActive(e);
+  statsMarkDirty();
+}
+function recordShareReject(label) {
+  if (!label) return;
+  const e = statsEntry(label);
+  const now = beijingIso(Date.now());
+  e.reject_count += 1;
+  e.last_reject = now;
+  e.reject_events.push(now);
+  if (e.reject_events.length > 50) {
+    e.reject_events = e.reject_events.slice(-50);
+  }
+  statsMarkDirty();
+}
+function shareQuotaExceeded(label) {
+  if (!label) return false;
+  const total = SHARE_LABEL_TOTAL[label];
+  if (!total) return false;
+  const e = statsEntry(label);
+  return e.up + e.down >= total;
 }
 // Best-effort final flush so a redeploy/SIGTERM does not lose the
 // last minute of counters; bounded so shutdown never hangs.
@@ -340,13 +444,24 @@ function shareDeviceAcquire(label, hash) {
   if (!cur || cur.conns <= 0 || cur.hash === hash) {
     shareDevice[label] = { hash, conns: (cur && cur.hash === hash
                                          ? cur.conns : 0) + 1 };
+    const e = statsEntry(label);
+    e.online_conns = shareDevice[label].conns;
+    touchActive(e);
+    statsMarkDirty();
     return true;
   }
+  recordShareReject(label); // second device while first is active
   return false;
 }
 function shareDeviceRelease(label, hash) {
   const cur = shareDevice[label];
-  if (cur && cur.hash === hash && cur.conns > 0) cur.conns -= 1;
+  if (cur && cur.hash === hash && cur.conns > 0) {
+    cur.conns -= 1;
+    const e = statsEntry(label);
+    e.online_conns = cur.conns;
+    touchActive(e);
+    statsMarkDirty();
+  }
 }
 
 
@@ -539,6 +654,7 @@ function fetchConfig(url, redirectsLeft) {
           // endpoint can never be turned into a fetch proxy.
           const subs = {};
           const prefixLabel = {};
+          const labelTotal = {};
           for (const [tok, s] of Object.entries(cfg.share_subs || {})) {
             try {
               const u = new URL(s.url);
@@ -558,11 +674,13 @@ function fetchConfig(url, redirectsLeft) {
                   // expiry date shown, traffic total defaults to 100GB.
                   total: Number.isFinite(total) && total > 0 ? total : 107374182400 };
                 if (label && prefix) prefixLabel[prefix] = label;
+                if (label) labelTotal[label] = subs[tok].total;
               }
             } catch {}
           }
           SHARE_SUBS = subs;
           SHARE_PREFIX_LABEL = prefixLabel;
+          SHARE_LABEL_TOTAL = labelTotal;
           const sc = cfg.share_stats;
           if (sc && /^[0-9a-f]{20,64}$/.test(sc.gist_id || '') && sc.enc) {
             if (!statsCfg || statsCfg.gist_id !== sc.gist_id ||
@@ -898,6 +1016,13 @@ wss.on('connection', (ws, req) => {
   const line = req._line;
   const devLabel = shareLabelOf(line.id);
   const devHash = devLabel ? sourceHash(req) : null;
+  if (devLabel && shareQuotaExceeded(devLabel)) {
+    const e = statsEntry(devLabel);
+    e.quota_reject_count += 1;
+    statsMarkDirty();
+    try { ws.close(); } catch {}
+    return;
+  }
   if (devLabel && !shareDeviceAcquire(devLabel, devHash)) {
     try { ws.close(); } catch {}
     return;
@@ -923,6 +1048,7 @@ wss.on('connection', (ws, req) => {
     const chunk = Buffer.isBuffer(data) ? data : Buffer.from(data);
     if (headerDone) {
       recordShareTraffic(line.id, chunk.length, 0);
+      if (devLabel && shareQuotaExceeded(devLabel)) return fail();
       if (!remote) { pendingChunks.push(chunk); return; }
       if (remote.writable) {
         if (!remote.write(chunk) && ws._socket) {
@@ -972,6 +1098,7 @@ wss.on('connection', (ws, req) => {
       ? (cb) => dialDirect(line, cb)
       : (cb) => dialViaProxy(line, host, port, cb);
     dial((err, sock, proxyRest) => {
+      recordShareConn(line.id, !err);
       if (err) return fail();
       console.log('dial ok', line.id);
       remote = sock;
@@ -989,6 +1116,7 @@ wss.on('connection', (ws, req) => {
       remote.on('data', (d) => {
         if (ws.readyState !== ws.OPEN) return;
         recordShareTraffic(line.id, 0, d.length);
+        if (devLabel && shareQuotaExceeded(devLabel)) return fail();
         ws.send(d);
         if (ws.bufferedAmount > 1024 * 1024) {
           // Client is slower than upstream: pause until it catches up.
