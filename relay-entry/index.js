@@ -59,6 +59,7 @@ const http = require('http');
 const https = require('https');
 const tls = require('tls');
 const net = require('net');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
@@ -100,6 +101,201 @@ const STARTED_AT = Date.now();
 
 let LINES = {}; // path -> {uuidBuf, ur_host, ur_port}
 let SHARE_SUBS = {}; // token -> {url, expires} share subscription endpoint (2026-12-30)
+
+// --- share-link stats (2026-12-30, user-requested) ----------------------
+// Per share link (label guest/test): subscription pull count + recent
+// pull times (Beijing) and forwarded payload bytes up/down through its
+// share slots. No IPs, no user agents, no tokens are recorded.
+// Persistence: a dedicated secret gist (share-stats.json), written by
+// this relay throttled/coalesced (<=1 PATCH per 60s) so gist write
+// limits are not hit; a flush is also attempted on SIGTERM/self-heal.
+// The GitHub token needed for that write arrives in lines.json
+// share_stats.enc, encrypted to a public key derived from this
+// relay's CONFIG_TOKEN env secret (X25519 ECIES); the plaintext token
+// never sits in the gist config or this repo. Without CONFIG_TOKEN
+// stats stay in memory only (userinfo still shows live totals).
+let SHARE_PREFIX_LABEL = {}; // slot prefix (shareA) -> label (guest)
+let shareStats = { links: {} };
+let statsCfg = null;       // {gist_id, enc} from lines.json
+let statsToken = null;
+let statsLoaded = false;   // base totals merged from the stats gist
+let statsLoading = false;
+let statsDirty = false;
+let statsFlushTimer = null;
+let lastStatsFlushAt = 0;
+const STATS_FLUSH_MIN_MS = 60 * 1000;
+const STATS_EVENTS_CAP = 200;
+
+function beijingIso(ts) {
+  return new Date(ts + 8 * 3600 * 1000).toISOString()
+    .replace(/\.\d{3}Z$/, '+08:00');
+}
+function statsEntry(label) {
+  if (!shareStats.links[label]) {
+    shareStats.links[label] = { pulls: 0, last_pull: null, events: [],
+                                up: 0, down: 0 };
+  }
+  return shareStats.links[label];
+}
+function statsPrivKey() {
+  if (!CONFIG_TOKEN || CONFIG_TOKEN.length < 8) return null;
+  const seed = crypto.createHash('sha256')
+    .update('share-stats-v1:' + CONFIG_TOKEN).digest();
+  const der = Buffer.concat(
+    [Buffer.from('302e020100300506032b656e04220420', 'hex'), seed]);
+  return crypto.createPrivateKey({ key: der, format: 'der', type: 'pkcs8' });
+}
+function statsPubB64() {
+  const priv = statsPrivKey();
+  if (!priv) return null;
+  return crypto.createPublicKey(priv)
+    .export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64');
+}
+function statsDecrypt(enc) {
+  const priv = statsPrivKey();
+  if (!priv || !enc) return null;
+  const spki = Buffer.concat(
+    [Buffer.from('302a300506032b656e032100', 'hex'),
+     Buffer.from(enc.eph, 'base64')]);
+  const ephPub = crypto.createPublicKey(
+    { key: spki, format: 'der', type: 'spki' });
+  const secret = crypto.diffieHellman(
+    { privateKey: priv, publicKey: ephPub });
+  const key = Buffer.from(crypto.hkdfSync(
+    'sha256', secret, Buffer.alloc(0), 'share-stats-v1', 32));
+  const d = crypto.createDecipheriv(
+    'aes-256-gcm', key, Buffer.from(enc.iv, 'base64'));
+  d.setAuthTag(Buffer.from(enc.tag, 'base64'));
+  return Buffer.concat(
+    [d.update(Buffer.from(enc.ct, 'base64')), d.final()]).toString('utf8');
+}
+function ghApi(method, path, body, cb) {
+  const data = body ? JSON.stringify(body) : null;
+  const req = https.request({
+    host: 'api.github.com', path, method,
+    headers: { 'User-Agent': 'relay-entry',
+               'Authorization': 'Bearer ' + statsToken,
+               'Accept': 'application/vnd.github+json',
+               ...(data ? { 'Content-Type': 'application/json',
+                            'Content-Length': Buffer.byteLength(data) }
+                         : {}) },
+  }, (res) => {
+    const chunks = [];
+    res.on('data', (d) => chunks.push(d));
+    res.on('end', () => cb(null, res.statusCode,
+                           Buffer.concat(chunks).toString('utf8')));
+  });
+  req.setTimeout(15000, () => req.destroy(new Error('timeout')));
+  req.on('error', (e) => cb(e));
+  if (data) req.write(data);
+  req.end();
+}
+// Load persisted totals once, merging anything recorded meanwhile on
+// top, so restarts/redeploys continue the same counters. Flushes are
+// held until the base is loaded, never overwriting it with zeroes.
+function statsEnsureLoaded() {
+  if (statsLoaded || statsLoading || !statsCfg || !statsToken) return;
+  statsLoading = true;
+  ghApi('GET', '/gists/' + statsCfg.gist_id, null, (err, status, body) => {
+    statsLoading = false;
+    if (err || status !== 200) {
+      console.error('share stats load failed', err ? err.message : status);
+      return; // retried on next config fetch
+    }
+    try {
+      const f = JSON.parse(body).files['share-stats.json'];
+      const base = JSON.parse(f.content);
+      for (const [label, b] of Object.entries(base.links || {})) {
+        const e = statsEntry(label);
+        e.pulls += Number(b.pulls) || 0;
+        e.up += Number(b.up) || 0;
+        e.down += Number(b.down) || 0;
+        e.events = [...(Array.isArray(b.events) ? b.events : []),
+                    ...e.events].slice(-STATS_EVENTS_CAP);
+        if (b.last_pull && (!e.last_pull || b.last_pull > e.last_pull)) {
+          e.last_pull = b.last_pull;
+        }
+      }
+    } catch (e) {
+      console.error('share stats parse failed', e.message);
+      return;
+    }
+    statsLoaded = true;
+    console.log('share stats loaded');
+    if (statsDirty) statsScheduleFlush(5000);
+  });
+}
+function statsFlush(cb) {
+  if (!statsLoaded || !statsCfg || !statsToken || !statsDirty) {
+    if (cb) cb();
+    return;
+  }
+  statsDirty = false;
+  lastStatsFlushAt = Date.now();
+  const content = JSON.stringify(
+    { updated_at: beijingIso(Date.now()), links: shareStats.links },
+    null, 1);
+  ghApi('PATCH', '/gists/' + statsCfg.gist_id,
+        { files: { 'share-stats.json': { content } } },
+        (err, status) => {
+          if (err || status !== 200) {
+            console.error('share stats flush failed',
+                          err ? err.message : status);
+            statsDirty = true; // retry on next schedule
+            statsScheduleFlush(STATS_FLUSH_MIN_MS);
+          }
+          if (cb) cb();
+        });
+}
+function statsScheduleFlush(delayMs) {
+  if (statsFlushTimer) return;
+  const wait = Math.max(delayMs || 10000,
+                        lastStatsFlushAt + STATS_FLUSH_MIN_MS - Date.now(),
+                        1000);
+  statsFlushTimer = setTimeout(() => {
+    statsFlushTimer = null;
+    statsFlush();
+  }, wait);
+  if (statsFlushTimer.unref) statsFlushTimer.unref();
+}
+function statsMarkDirty() {
+  statsDirty = true;
+  statsEnsureLoaded();
+  statsScheduleFlush(10000);
+}
+function recordSharePull(label) {
+  if (!label) return;
+  const e = statsEntry(label);
+  const now = beijingIso(Date.now());
+  e.pulls += 1;
+  e.last_pull = now;
+  e.events.push(now);
+  if (e.events.length > STATS_EVENTS_CAP) {
+    e.events = e.events.slice(-STATS_EVENTS_CAP);
+  }
+  statsMarkDirty();
+}
+function recordShareTraffic(lineId, up, down) {
+  const m = /^(share[A-Za-z]+)\d+$/.exec(lineId || '');
+  if (!m) return;
+  const label = SHARE_PREFIX_LABEL[m[1]];
+  if (!label) return;
+  const e = statsEntry(label);
+  e.up += up;
+  e.down += down;
+  statsMarkDirty();
+}
+// Best-effort final flush so a redeploy/SIGTERM does not lose the
+// last minute of counters; bounded so shutdown never hangs.
+function statsFlushBeforeExit(done) {
+  if (!statsDirty || !statsLoaded) return done();
+  let called = false;
+  const finish = () => { if (!called) { called = true; done(); } };
+  setTimeout(finish, 3000);
+  statsFlush(finish);
+}
+process.on('SIGTERM', () => statsFlushBeforeExit(() => process.exit(0)));
+
 
 function uuidBytes(u) {
   const hex = String(u).replace(/-/g, '');
@@ -173,7 +369,7 @@ function trySelfHeal(reason) {
   console.error(`self-heal: ${reason}, exiting for platform restart`);
   // Give the log line a moment to flush, then exit nonzero so the
   // platform (Render/Hostly/supervisord) restarts the process.
-  setTimeout(() => process.exit(1), 250);
+  statsFlushBeforeExit(() => process.exit(1));
 }
 
 function recordDialOutcome(ok, ms) {
@@ -288,6 +484,7 @@ function fetchConfig(url, redirectsLeft) {
           // {url, expires}. URL host is pinned to gist raw so the
           // endpoint can never be turned into a fetch proxy.
           const subs = {};
+          const prefixLabel = {};
           for (const [tok, s] of Object.entries(cfg.share_subs || {})) {
             try {
               const u = new URL(s.url);
@@ -296,14 +493,36 @@ function fetchConfig(url, redirectsLeft) {
                   /^[0-9a-f]{32,64}$/.test(tok) &&
                   Number.isFinite(Number(s.expires))) {
                 const total = Number(s.total);
+                const label = /^[a-z0-9_-]{1,32}$/.test(s.label || '')
+                  ? s.label : null;
+                const prefix = /^share[A-Za-z]{1,16}$/.test(s.prefix || '')
+                  ? s.prefix : null;
                 subs[tok] = { url: s.url, expires: Number(s.expires),
+                  label, prefix,
+                  name: typeof s.name === 'string' ? s.name : 'KulinAirport',
                   // Default share-subscription display (2026-12-30):
                   // expiry date shown, traffic total defaults to 100GB.
                   total: Number.isFinite(total) && total > 0 ? total : 107374182400 };
+                if (label && prefix) prefixLabel[prefix] = label;
               }
             } catch {}
           }
           SHARE_SUBS = subs;
+          SHARE_PREFIX_LABEL = prefixLabel;
+          const sc = cfg.share_stats;
+          if (sc && /^[0-9a-f]{20,64}$/.test(sc.gist_id || '') && sc.enc) {
+            if (!statsCfg || statsCfg.gist_id !== sc.gist_id ||
+                JSON.stringify(statsCfg.enc) !== JSON.stringify(sc.enc)) {
+              statsCfg = { gist_id: sc.gist_id, enc: sc.enc };
+              statsLoaded = false;
+              try { statsToken = statsDecrypt(sc.enc); }
+              catch (e) {
+                statsToken = null;
+                console.error('share stats token decrypt failed');
+              }
+              statsEnsureLoaded();
+            }
+          }
           fetchFailures = 0;
           console.log('config loaded:', Object.keys(next).join(','));
           warmSyncPools();
@@ -349,13 +568,16 @@ function serveShareSub(token, res) {
         res.end('expired');
         return;
       }
+      recordSharePull(sub.label);
+      const st = sub.label ? statsEntry(sub.label)
+                           : { up: 0, down: 0 };
       const subName = String(sub.name || 'KulinAirport').replace(/[^\w .\-]/g, '') || 'KulinAirport';
       res.writeHead(200, {
         'Content-Type': 'text/yaml; charset=utf-8',
         'Content-Disposition': `attachment; filename="${subName}.yaml"`,
         'Profile-Title': 'base64:' + Buffer.from(subName, 'utf8').toString('base64'),
         'Subscription-Userinfo':
-          `upload=0; download=0; total=${sub.total || 107374182400}; expire=${sub.expires}`,
+          `upload=${st.up}; download=${st.down}; total=${sub.total || 107374182400}; expire=${sub.expires}`,
         'Profile-Update-Interval': '3',
         'Cache-Control': 'no-store',
       });
@@ -374,6 +596,13 @@ const server = http.createServer((req, res) => {
   try { pathname = new URL(req.url, 'http://x').pathname; } catch {}
   const m = pathname.match(/^\/sub\/([0-9a-f]{32,64})$/);
   if (m) { serveShareSub(m[1], res); return; }
+  if (pathname === '/share-stats-pubkey') {
+    const pub = statsPubB64();
+    if (!pub) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    res.end(pub);
+    return;
+  }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end('<!doctype html><title>Notes</title><h1>Notes</h1><p>Personal notes service. Nothing to see here.</p><!-- relay-entry 2026-12-12 degrade+token+probe -->');
 });
@@ -624,6 +853,7 @@ wss.on('connection', (ws, req) => {
   ws.on('message', (data) => {
     const chunk = Buffer.isBuffer(data) ? data : Buffer.from(data);
     if (headerDone) {
+      recordShareTraffic(line.id, chunk.length, 0);
       if (!remote) { pendingChunks.push(chunk); return; }
       if (remote.writable) {
         if (!remote.write(chunk) && ws._socket) {
@@ -678,12 +908,18 @@ wss.on('connection', (ws, req) => {
       remote = sock;
       remote.setTimeout(0);
       ws.send(Buffer.from([0, 0]));
-      if (proxyRest && proxyRest.length && ws.readyState === ws.OPEN) ws.send(proxyRest);
+      if (proxyRest && proxyRest.length) {
+        recordShareTraffic(line.id, 0, proxyRest.length);
+        if (ws.readyState === ws.OPEN) ws.send(proxyRest);
+      }
+      recordShareTraffic(line.id,
+        rest.length + pendingChunks.reduce((a, c) => a + c.length, 0), 0);
       if (rest.length) remote.write(rest);
       for (const pc of pendingChunks) remote.write(pc);
       pendingChunks.length = 0;
       remote.on('data', (d) => {
         if (ws.readyState !== ws.OPEN) return;
+        recordShareTraffic(line.id, 0, d.length);
         ws.send(d);
         if (ws.bufferedAmount > 1024 * 1024) {
           // Client is slower than upstream: pause until it catches up.
