@@ -117,6 +117,14 @@ let SHARE_SUBS = {}; // token -> {url, expires} share subscription endpoint (202
 // on next sync (see statsPrivKey).
 let SHARE_PREFIX_LABEL = {}; // slot prefix (shareA) -> label (guest)
 let SHARE_LABEL_TOTAL = {};  // label -> traffic quota bytes (100GB default)
+let SHARE_LABEL_FIRST = {};  // label -> first-import epoch sec (from config)
+let SHARE_LABEL_VALIDITY = {}; // label -> validity days from first import
+// Validity runs from first import (2026-12-30, user decision,
+// default): a share link's clock starts at its first successful
+// subscription pull; expiry = first import + validity days (7).
+// Refreshes never extend it. Before first import the userinfo
+// expire shows generation+7d as a placeholder estimate only and
+// the link is NOT killed at that placeholder time.
 // Full basic monitoring per share link (2026-12-30, user-approved
 // default): online state + last active time, second-device reject
 // count/times (no plaintext IPs), daily up/down (Beijing days),
@@ -145,6 +153,7 @@ function statsEntry(label) {
   if (!shareStats.links[label]) {
     shareStats.links[label] = { pulls: 0, last_pull: null, events: [],
       up: 0, down: 0, last_active: null, online_conns: 0,
+      first_pull: null,
       reject_count: 0, last_reject: null, reject_events: [],
       quota_reject_count: 0, conn_fails: 0, daily: {}, slots: {} };
   }
@@ -278,6 +287,8 @@ function statsEnsureLoaded() {
             b.last_reject > e.last_reject)) e.last_reject = b.last_reject;
         if (b.last_active && (!e.last_active ||
             b.last_active > e.last_active)) e.last_active = b.last_active;
+        if (b.first_pull && (!e.first_pull ||
+            b.first_pull < e.first_pull)) e.first_pull = b.first_pull;
         for (const [day, v] of Object.entries(b.daily || {})) {
           const d = e.daily[day] || (e.daily[day] = { up: 0, down: 0 });
           d.up += Number(v.up) || 0; d.down += Number(v.down) || 0;
@@ -351,6 +362,7 @@ function recordSharePull(label) {
   const e = statsEntry(label);
   const now = beijingIso(Date.now());
   e.pulls += 1;
+  if (!e.first_pull) e.first_pull = now; // validity clock starts here
   e.last_pull = now;
   e.events.push(now);
   touchActive(e);
@@ -396,6 +408,27 @@ function recordShareReject(label) {
     e.reject_events = e.reject_events.slice(-50);
   }
   statsMarkDirty();
+}
+function shareFirstPullEpoch(label) {
+  if (!label) return null;
+  const e = statsEntry(label);
+  if (e.first_pull) {
+    const t = Date.parse(e.first_pull);
+    if (Number.isFinite(t)) return Math.floor(t / 1000);
+  }
+  return SHARE_LABEL_FIRST[label] || null;
+}
+function shareEffectiveExpiry(label, placeholder) {
+  const first = shareFirstPullEpoch(label);
+  if (!first) return placeholder; // estimate only, not enforced
+  const days = SHARE_LABEL_VALIDITY[label] || 7;
+  return first + days * 86400;
+}
+function shareLinkExpired(label) {
+  const first = shareFirstPullEpoch(label);
+  if (!first) return false; // not imported yet: clock not started
+  const days = SHARE_LABEL_VALIDITY[label] || 7;
+  return Date.now() / 1000 >= first + days * 86400;
 }
 function shareQuotaExceeded(label) {
   if (!label) return false;
@@ -655,6 +688,8 @@ function fetchConfig(url, redirectsLeft) {
           const subs = {};
           const prefixLabel = {};
           const labelTotal = {};
+          const labelFirst = {};
+          const labelValidity = {};
           for (const [tok, s] of Object.entries(cfg.share_subs || {})) {
             try {
               const u = new URL(s.url);
@@ -675,12 +710,22 @@ function fetchConfig(url, redirectsLeft) {
                   total: Number.isFinite(total) && total > 0 ? total : 107374182400 };
                 if (label && prefix) prefixLabel[prefix] = label;
                 if (label) labelTotal[label] = subs[tok].total;
+                if (label && Number.isFinite(Number(s.first_pull)) &&
+                    Number(s.first_pull) > 0) {
+                  labelFirst[label] = Number(s.first_pull);
+                }
+                if (label && Number.isFinite(Number(s.validity_days)) &&
+                    Number(s.validity_days) > 0) {
+                  labelValidity[label] = Number(s.validity_days);
+                }
               }
             } catch {}
           }
           SHARE_SUBS = subs;
           SHARE_PREFIX_LABEL = prefixLabel;
           SHARE_LABEL_TOTAL = labelTotal;
+          SHARE_LABEL_FIRST = labelFirst;
+          SHARE_LABEL_VALIDITY = labelValidity;
           const sc = cfg.share_stats;
           if (sc && /^[0-9a-f]{20,64}$/.test(sc.gist_id || '') && sc.enc) {
             if (!statsCfg || statsCfg.gist_id !== sc.gist_id ||
@@ -720,7 +765,7 @@ fetchConfig();
 // also removes the entry slots, so cached subscriptions die too.
 function serveShareSub(token, res) {
   const sub = SHARE_SUBS[token];
-  if (!sub || Date.now() / 1000 >= sub.expires) {
+  if (!sub || shareLinkExpired(sub.label)) {
     res.writeHead(410, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('expired');
     return;
@@ -741,6 +786,9 @@ function serveShareSub(token, res) {
         return;
       }
       recordSharePull(sub.label);
+      // After recording, first import (if this was it) is locked, so
+      // the header already shows the real expiry, not the estimate.
+      const effExpires = shareEffectiveExpiry(sub.label, sub.expires);
       const st = sub.label ? statsEntry(sub.label)
                            : { up: 0, down: 0 };
       const subName = String(sub.name || 'KulinAirport').replace(/[^\w .\-]/g, '') || 'KulinAirport';
@@ -749,7 +797,7 @@ function serveShareSub(token, res) {
         'Content-Disposition': `attachment; filename="${subName}.yaml"`,
         'Profile-Title': 'base64:' + Buffer.from(subName, 'utf8').toString('base64'),
         'Subscription-Userinfo':
-          `upload=${st.up}; download=${st.down}; total=${sub.total || 107374182400}; expire=${sub.expires}`,
+          `upload=${st.up}; download=${st.down}; total=${sub.total || 107374182400}; expire=${effExpires}`,
         'Profile-Update-Interval': '3',
         'Cache-Control': 'no-store',
       });
@@ -1016,6 +1064,10 @@ wss.on('connection', (ws, req) => {
   const line = req._line;
   const devLabel = shareLabelOf(line.id);
   const devHash = devLabel ? sourceHash(req) : null;
+  if (devLabel && shareLinkExpired(devLabel)) {
+    try { ws.close(); } catch {}
+    return;
+  }
   if (devLabel && shareQuotaExceeded(devLabel)) {
     const e = statsEntry(devLabel);
     e.quota_reject_count += 1;
